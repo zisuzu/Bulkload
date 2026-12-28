@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulkload dispatch</title>
+<meta name="claude:search" content="Bulkload dispatch is a bulk material haulage tracker. Staff add truck loads with vehicle, driver, material, weighbridge weights, route and times, move each load through loading, in transit, arrived and delivered, and get a QR code per load. Customers look up a dispatch number to see progress on a route sketch. A cobalt and orange fleet tracking app, like a courier or logistics dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="css">
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1120);--ink:light-dark(#111522,#edf0fa);--muted:light-dark(#596079,#a0a9c6);
+--line:light-dark(#dde2f0,#262d48);--mist:light-dark(#eef1ff,#151b31);--card:light-dark(#ffffff,#121729);
+--cobalt:#1f3fd1;--cob-ink:light-dark(#1f3fd1,#9aabff);--orange:#ff6a13;--or-ink:light-dark(#c24a00,#ff9a5c);
+--bad:light-dark(#b3261e,#ff8a80);--hill1:light-dark(#dde4ff,#1a2142);--hill2:light-dark(#cbd5ff,#212a52);
+--road:light-dark(#ffffff,#2d365c);--cab:light-dark(#26304d,#a9b8ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:800}
+h1{font-size:clamp(32px,5vw,48px)}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.top{background:var(--cobalt);color:#fff;padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+.brand{display:flex;gap:10px;align-items:center;font:800 26px/1 Archivo,Inter,sans-serif}
+.brand svg{width:36px;height:36px;flex:none}
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.14);padding:4px;border-radius:12px}
+.tabs a{color:#fff;text-decoration:none;padding:8px 16px;border-radius:9px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tabs a[aria-current=page]{background:#fff;color:#1f3fd1}
+.mode{margin-left:auto;font-size:14px;opacity:.92}
+main{padding:20px max(4vw,16px) 48px;max-width:1320px;margin:0 auto}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 40px;margin-bottom:20px}
+.kpi b{display:block;font:800 clamp(30px,4vw,40px)/1 Archivo,Inter,sans-serif}
+.kpi span{color:var(--muted);font-size:14px}
+.kpi.hot b{color:var(--or-ink)}
+.board{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}}
+.list{display:flex;flex-direction:column;gap:10px}
+@media(min-width:861px){.list{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:2px 6px 2px 2px}}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools input{flex:1 1 150px}
+.tools select{flex:0 1 150px}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
+textarea{min-height:76px;resize:vertical}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--cob-ink)}
+.btn.pri{background:var(--orange);border-color:var(--orange);color:#1a0b00}
+.btn.blue{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:0;color:var(--cob-ink);text-decoration:underline;font-weight:600;cursor:pointer}
+.items{display:flex;flex-direction:column;gap:8px}
+.item{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer}
+.item[aria-current=true]{border-color:var(--cobalt);box-shadow:inset 0 0 0 1px var(--cobalt);background:var(--mist)}
+.item .row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px}
+.item .no{font:700 16px/1.2 Archivo,Inter,sans-serif}
+.item .sub{display:block;color:var(--muted);font-size:14px}
+.pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--mist);color:var(--cob-ink)}
+.s-loading{background:light-dark(#eceef3,#242a3c);color:var(--muted)}
+.s-intransit{background:var(--orange);color:#1a0b00}
+.s-arrived{background:var(--cobalt);color:#fff}
+.s-cancelled{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px currentColor}
+.late{background:#c62828;color:#fff}
+.note{font-size:14px;color:var(--muted)}
+.detail,.tcard{display:flex;flex-direction:column;gap:18px}
+.dhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between}
+.dhead h2{font-size:clamp(30px,4vw,44px)}
+.say{font:700 clamp(20px,2.6vw,26px)/1.2 Archivo,Inter,sans-serif;margin-top:6px}
+.say.lt{color:var(--bad)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.route{background:var(--mist);border-radius:18px;overflow:hidden}
+.route svg{display:block;width:100%;height:clamp(210px,28vw,300px)}
+.route text{paint-order:stroke;stroke:var(--mist);stroke-width:4px;stroke-linejoin:round}
+.route .lb{font:500 13px Inter,sans-serif;fill:var(--muted)}
+.route .nm{font:600 15px Inter,sans-serif;fill:var(--ink)}
+.route .tk{font:700 14px Inter,sans-serif;fill:var(--or-ink)}
+.cap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;padding:10px 16px;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+.cap a{color:var(--cob-ink);font-weight:600}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:24px;align-items:start}
+@media(max-width:720px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 20px;margin:0}
+.facts dt{font-size:13px;color:var(--muted)}
+.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.facts .wide{grid-column:1/-1}
+.qr{margin:0;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;background:var(--card);display:flex;flex-direction:column;gap:10px;align-items:center}
+.qr svg{width:100%;max-width:190px;height:auto;border-radius:6px}
+.qr figcaption{font-size:14px;font-weight:600}
+.disc{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.steps li{border-top:6px solid var(--line);padding-top:8px;font-size:14px;color:var(--muted)}
+.steps b{display:block;font-size:15px;color:var(--ink)}
+.steps .done{border-color:var(--cobalt)}
+.steps .now{border-color:var(--orange)}
+.track{max-width:1000px;margin:0 auto}
+.lookup{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 24px}
+.lookup input{flex:1 1 220px;width:auto}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:8px}
+.empty h2{font-size:26px}
+dialog{border:0;border-radius:18px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(8,12,28,.6)}
+dialog form{padding:20px;display:flex;flex-direction:column;gap:14px}
+.dtop,.dfoot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.dfoot{justify-content:flex-end}
+.dtop h2{font-size:28px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px}
+.fgrid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+.fgrid .wide{grid-column:1/-1}
+.net{font-weight:600}
+.err{color:var(--bad);font-size:14px;font-weight:600}
+.err:empty{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:8px;min-height:40px;padding:4px 14px;font-weight:600;cursor:pointer}
+.busy [data-act],.busy #e-save,.busy #new{pointer-events:none;opacity:.6}
+</style>
+</head>
+<body>
+<template id="shell">
+<header class="top">
+ <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#fff"/><path d="M7 26h26l-3.5 6h-19z" fill="#1f3fd1"/><path d="M9 25c3-8 7-13 11-13s8 5 11 13z" fill="#ff6a13"/></svg><span>Bulkload</span></div>
+ <nav class="tabs" aria-label="Views"><a href="#board" id="tab-board">Dispatch board</a><a href="#track" id="tab-track">Customer tracking</a></nav>
+ <span class="mode" id="mode">Connecting…</span>
+</header>
+<main>
+<section id="v-board">
+ <div class="kpis" id="kpis"></div>
+ <div class="board">
+  <aside class="list">
+   <div class="tools"><input id="q" type="search" placeholder="Search loads" aria-label="Search by number, vehicle, customer or driver" autocomplete="off"><select id="f" aria-label="Filter by status"><option value="">All statuses</option><option>Loading</option><option>In transit</option><option>Arrived</option><option>Delivered</option><option>Cancelled</option></select></div>
+   <button class="btn pri" id="new" type="button">New dispatch</button>
+   <p class="note" id="sample" hidden>Sample loads, made up for this demo. <button class="link" type="button" data-act="clear">Remove them</button></p>
+   <div id="items" class="items"></div>
+  </aside>
+  <article id="detail" class="detail"></article>
+ </div>
+</section>
+<section id="v-track" class="track" hidden>
+ <h1>Track your load</h1>
+ <p class="note" style="margin-top:8px">Enter the dispatch number printed on your Bulkload delivery note.</p>
+ <form id="lookup" class="lookup"><input id="tq" type="search" placeholder="Dispatch number, like BL-2612-0186" aria-label="Dispatch number" autocomplete="off"><button class="btn blue" type="submit">Track</button></form>
+ <div id="tres"></div>
+</section>
+</main>
+<dialog id="dlg" aria-labelledby="dlg-t">
+ <form id="ef" novalidate>
+  <div class="dtop"><h2 id="dlg-t">New dispatch</h2><button class="btn" type="button" data-act="close">Close</button></div>
+  <div class="fgrid">
+   <label>Customer<input id="e-customer" autocomplete="off"></label>
+   <label>Order ref<input id="e-ref" placeholder="PO or work order" autocomplete="off"></label>
+   <label>Material<input id="e-material" list="mats" autocomplete="off"></label>
+   <label>Status<select id="e-status"><option>Loading</option><option>In transit</option><option>Arrived</option><option>Delivered</option><option>Cancelled</option></select></label>
+   <label>Gross weight (t)<input id="e-gross" type="number" step="0.01" min="0" inputmode="decimal"></label>
+   <label>Tare weight (t)<input id="e-tare" type="number" step="0.01" min="0" inputmode="decimal"></label>
+   <label>Vehicle number<input id="e-vehicle" autocomplete="off"></label>
+   <label>Driver<input id="e-driver" autocomplete="off"></label>
+   <label>Driver phone<input id="e-phone" type="tel" autocomplete="off"></label>
+   <label>Distance (km)<input id="e-km" type="number" min="0" step="1" inputmode="numeric"></label>
+   <label class="wide">From<input id="e-origin" autocomplete="off"></label>
+   <label class="wide">To<input id="e-dest" autocomplete="off"></label>
+   <label>Departed<input id="e-dep" type="datetime-local"></label>
+   <label>Expected arrival<input id="e-eta" type="datetime-local"></label>
+   <label class="wide">Notes<textarea id="e-notes"></textarea></label>
+  </div>
+  <p class="net" id="e-net"></p>
+  <p class="err" id="e-err" role="alert"></p>
+  <div class="dfoot"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn pri" type="submit" id="e-save">Save dispatch</button></div>
+  <datalist id="mats"><option value="Blue metal 20 mm"></option><option value="Blue metal 40 mm"></option><option value="M-sand"></option><option value="P-sand"></option><option value="Gravel"></option><option value="Quarry dust"></option><option value="Wet mix macadam"></option><option value="Granite boulders"></option><option value="Limestone"></option></datalist>
+ </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button type="button" id="tundo" hidden>Undo</button></div>
+</template>
+<div id="root"></div>
+<script type="application/json" id="bl-data">null</script>
+<script id="app">
+{
+const QRLIB='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+const HEAD=`<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulkload dispatch</title>
+<meta name="claude:search" content="Bulkload dispatch is a bulk material haulage tracker. Staff add truck loads with vehicle, driver, material, weighbridge weights, route and times, move each load through loading, in transit, arrived and delivered, and get a QR code per load. Customers look up a dispatch number to see progress on a route sketch. A cobalt and orange fleet tracking app, like a courier or logistics dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">`;
+const DISC='Private Bulkload business record. Not a government transit pass or permit.';
+const FLOW=['Loading','In transit','Arrived','Delivered'];
+const NEXT={'Loading':['In transit','Mark in transit'],'In transit':['Arrived','Mark arrived'],'Arrived':['Delivered','Mark delivered']};
+const RANK={'In transit':0,'Loading':1,'Arrived':2,'Delivered':3,'Cancelled':4};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FIELDS=['customer','ref','material','status','gross','tare','vehicle','driver','phone','km','origin','dest','dep','eta','notes'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const pad4=n=>String(n).padStart(4,'0');
+const local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const ym=()=>{const d=new Date();return String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)};
+const when=s=>{const d=s?new Date(s):null;return d&&!isNaN(d)?d:null};
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const dayw=d=>{const t=new Date(),y=new Date();y.setDate(t.getDate()-1);return d.toDateString()===t.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':`${d.getDate()} ${MON[d.getMonth()]}`};
+const fmt=s=>{const d=when(s);return d?`${dayw(d)}, ${hm(d)}`:''};
+const at=s=>{const d=when(s);if(!d)return '';const w=dayw(d);return w==='Today'?hm(d):`${w.toLowerCase()==='yesterday'?'yesterday':w} at ${hm(d)}`};
+const full=s=>{const d=when(s);return d?`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} ${hm(d)}`:'-'};
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const net=r=>r.gross>0&&r.tare>=0&&r.gross>r.tare?Math.round((r.gross-r.tare)*100)/100:null;
+const tons=x=>x==null?'Pending weighbridge':x.toLocaleString('en-IN',{maximumFractionDigits:2})+' t';
+const cut=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s};
+const key=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+function seed(){
+ const now=Date.now(),m=x=>local(new Date(now+x*60000)),yard='Bulkload yard, Sriperumbudur';
+ const rows=[
+  {customer:'Lakeview Residency',ref:'PO 4471',material:'Blue metal 20 mm',gross:46.8,tare:14.4,vehicle:'TN XX AB 4417',driver:'Murugan S',phone:'+91 55500 10417',origin:yard,dest:'Lakeview Residency site, Oragadam',km:22,dep:m(-30),eta:m(25),status:'In transit',notes:'Unload at gate 2.'},
+  {customer:'Harbor Ready-Mix',ref:'PO 4468',material:'M-sand',gross:41.2,tare:13.9,vehicle:'TN XX CD 2290',driver:'Ravi K',phone:'+91 55500 10290',origin:yard,dest:'Harbor Ready-Mix plant, Ambattur',km:38,dep:m(-95),eta:m(-10),status:'In transit',notes:'Slow traffic on the bypass.'},
+  {customer:'Sunrise Builders',ref:'PO 4479',material:'Gravel',gross:null,tare:14.1,vehicle:'TN XX EF 7731',driver:'Selvam P',phone:'+91 55500 17731',origin:yard,dest:'Sunrise Villas, Padappai',km:19,dep:'',eta:m(110),status:'Loading',notes:''},
+  {customer:'Metro Road Works',ref:'WO 1182',material:'Wet mix macadam',gross:44.6,tare:14.8,vehicle:'TN XX GH 5508',driver:'Karthik R',phone:'+91 55500 15508',origin:yard,dest:'Ring road package 3, Vandalur',km:31,dep:m(-140),eta:m(-50),arr:m(-45),status:'Arrived',notes:''},
+  {customer:'Lakeview Residency',ref:'PO 4466',material:'P-sand',gross:40.1,tare:14.4,vehicle:'TN XX AB 4417',driver:'Murugan S',phone:'+91 55500 10417',origin:yard,dest:'Lakeview Residency site, Oragadam',km:22,dep:m(-260),eta:m(-205),arr:m(-200),del:m(-185),status:'Delivered',notes:'Signed by site engineer.'},
+  {customer:'Harbor Ready-Mix',ref:'PO 4460',material:'Blue metal 40 mm',gross:45.3,tare:13.9,vehicle:'TN XX CD 2290',driver:'Ravi K',phone:'+91 55500 10290',origin:yard,dest:'Harbor Ready-Mix plant, Ambattur',km:38,dep:m(-1500),eta:m(-1410),arr:m(-1400),del:m(-1380),status:'Delivered',notes:''}
+ ];
+ const top=180+rows.length;
+ return {seq:top,recs:rows.map((r,i)=>({id:`BL-${ym()}-${pad4(top-i)}`,created:r.dep||m(-20),sample:true,...r}))};
+}
+
+let DB=null;
+try{DB=JSON.parse($('bl-data').textContent)}catch(e){}
+const LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+if(LOCAL){try{const l=JSON.parse(localStorage.getItem('bl-local-db')||'null');if(l&&Array.isArray(l.recs))DB=l}catch(e){}}
+if(!DB||!Array.isArray(DB.recs))DB=seed();
+
+const S={view:'board',sel:'',q:'',f:'',tq:''};
+let draft=null,saving=false,artState='wait',qrDone=false,tt=0;
+const artP=LOCAL?Promise.resolve({local:true}):Promise.resolve(window.claude?.use?window.claude.use('artifact'):null).catch(()=>null);
+
+const prog=r=>{
+ if(r.status==='Arrived'||r.status==='Delivered')return 1;
+ if(r.status!=='In transit')return 0;
+ const a=when(r.dep)?.getTime(),b=when(r.eta)?.getTime();
+ if(!a||!b||b<=a)return .5;
+ return Math.min(.94,Math.max(.04,(Date.now()-a)/(b-a)));
+};
+const late=r=>r.status==='In transit'&&!!when(r.eta)&&when(r.eta)<new Date();
+const pill=r=>late(r)?'<span class="pill late">Running late</span>':`<span class="pill s-${key(r.status).toLowerCase()}">${esc(r.status)}</span>`;
+const etaLine=r=>({'Loading':r.eta?`Due ${fmt(r.eta)}`:'Loading at yard','In transit':late(r)?`Was due ${fmt(r.eta)}`:`ETA ${fmt(r.eta)||'not set'}`,'Arrived':`Arrived ${fmt(r.arr)}`,'Delivered':`Delivered ${fmt(r.del)}`}[r.status]||'Cancelled');
+const say=r=>{switch(r.status){
+ case 'Loading':return `Loading at ${r.origin}`;
+ case 'In transit':return late(r)?`Running late, was due ${at(r.eta)}`:r.eta?`On the way, arriving about ${at(r.eta)}`:'On the way';
+ case 'Arrived':return `Arrived at site${r.arr?' at '+hm(when(r.arr)):''}, waiting to unload`;
+ case 'Delivered':return `Delivered ${at(r.del)}`;
+ default:return 'This dispatch was cancelled'}};
+const mapUrl=r=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(r.origin)+'&destination='+encodeURIComponent(r.dest);
+const qrText=r=>[`BULKLOAD DISPATCH ${r.id}`,`Customer: ${r.customer}`,`Material: ${r.material}, ${tons(net(r))}${net(r)!=null?' net':''}`,`Vehicle: ${r.vehicle}`,`Driver: ${r.driver}`,`From: ${r.origin}`,`To: ${r.dest}`,`Departed: ${full(r.dep)}`,DISC].join('\n');
+
+function qrSvg(text){
+ if(typeof qrcode!=='function')return `<p class="note">${qrDone?'The QR code library didn’t load.':'Loading QR code…'}</p>`;
+ const q=qrcode(0,'M');q.addData(unescape(encodeURIComponent(text)));q.make();
+ const n=q.getModuleCount(),z=n+4;let d='';
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+2} ${y+2}h1v1h-1z`;
+ return `<svg viewBox="0 0 ${z} ${z}" role="img" aria-label="QR code with the load details" shape-rendering="crispEdges"><rect width="${z}" height="${z}" fill="#fff"/><path d="${d}" fill="#111522"/></svg>`;
+}
+const qrCard=r=>`<figure class="qr">${qrSvg(qrText(r))}<figcaption>Scan for load details</figcaption><button class="btn" type="button" data-act="copy">Copy details</button><p class="disc">${DISC}</p></figure>`;
+const route=r=>`<div class="route"><svg data-id="${esc(r.id)}" role="img" aria-label="${esc(`Route sketch from ${r.origin} to ${r.dest}`)}"></svg><div class="cap"><span>Route sketch, not to scale</span><a href="${esc(mapUrl(r))}" target="_blank" rel="noopener">Open route in Google Maps</a></div></div>`;
+const FACTS=[['Material',r=>r.material],['Net weight',r=>tons(net(r))],['Gross / tare',r=>r.gross||r.tare?`${r.gross??'-'} t / ${r.tare??'-'} t`:'',1],['Vehicle',r=>r.vehicle],['Driver',r=>r.driver],['Driver phone',r=>r.phone],['From',r=>r.origin],['To',r=>r.dest],['Distance',r=>r.km?r.km+' km':''],['Departed',r=>fmt(r.dep)],['Expected',r=>fmt(r.eta)],['Arrived',r=>fmt(r.arr)],['Delivered',r=>fmt(r.del)],['Order ref',r=>r.ref],['Notes',r=>r.notes,1,1]];
+const facts=(r,staff)=>FACTS.filter(f=>staff||!f[2]).map(([l,g,,wide])=>{const v=g(r);return v?`<div${wide?' class="wide"':''}><dt>${l}</dt><dd>${esc(v)}</dd></div>`:''}).join('');
+const steps=r=>{const tm=[r.created,r.dep,r.arr,r.del],i=FLOW.indexOf(r.status),all=r.status==='Delivered';
+ return `<ol class="steps">${FLOW.map((s,k)=>`<li class="${all||k<i?'done':k===i?'now':''}"><b>${s}</b>${k<=i&&tm[k]?esc(fmt(tm[k])):''}</li>`).join('')}</ol>`};
+
+function draw(svg){
+ const r=DB.recs.find(x=>x.id===svg.dataset.id),w=svg.clientWidth,h=svg.clientHeight;
+ if(!r||!w||!h)return;
+ const g=Math.max(30,w*.08),x0=g,y0=h*.62,x1=w-g,y1=h*.34,p=prog(r),n=Math.max(12,Math.floor(w*.34/8));
+ const d=`M${x0} ${y0}C${w*.38} ${h*1.02} ${w*.56} ${h*.02} ${x1} ${y1}`;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.innerHTML=`<path d="M0 ${h*.74}Q${w*.25} ${h*.5} ${w*.5} ${h*.7}T${w} ${h*.6}V${h}H0z" fill="var(--hill1)"/><path d="M0 ${h*.9}Q${w*.3} ${h*.72} ${w*.62} ${h*.88}T${w} ${h*.82}V${h}H0z" fill="var(--hill2)"/><path d="${d}" fill="none" stroke="var(--road)" stroke-width="16" stroke-linecap="round"/>`;
+ const road=svg.lastElementChild,len=road.getTotalLength(),pt=road.getPointAtLength(len*p);
+ let s=`<path d="${d}" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/>`;
+ if(p>0)s+=`<path d="${d}" fill="none" stroke="var(--orange)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${len*p} ${len}"/>`;
+ s+=`<circle cx="${x0}" cy="${y0}" r="11" fill="var(--cobalt)"/><circle cx="${x0}" cy="${y0}" r="4.5" fill="#fff"/>`;
+ s+=`<path d="M${x1} ${y1}c-9-10-13-15-13-21a13 13 0 0 1 26 0c0 6-4 11-13 21z" fill="var(--cobalt)"/><circle cx="${x1}" cy="${y1-21}" r="5" fill="#fff"/>`;
+ s+=`<text class="lb" x="${x0-8}" y="${y0-44}">From</text><text class="nm" x="${x0-8}" y="${y0-24}">${esc(cut(r.origin,n))}</text>`;
+ s+=`<text class="lb" x="${x1+8}" y="${y1+28}" text-anchor="end">To</text><text class="nm" x="${x1+8}" y="${y1+48}" text-anchor="end">${esc(cut(r.dest,n))}</text>`;
+ if(r.status!=='Cancelled'){
+  let tx=pt.x,ty=pt.y;if(p===0)tx+=26;if(p===1)tx-=32;
+  s+=`<g transform="translate(${tx-18} ${ty-20})"><ellipse cx="18" cy="22" rx="19" ry="3.5" fill="#000" opacity=".18"/><path d="M3 8c3-7 6-9 10-9s7 2 10 9z" fill="var(--orange)"/><rect x="0" y="7" width="25" height="11" rx="2" fill="var(--cobalt)"/><path d="M26 7h6l5 5v6H26z" fill="var(--cab)"/><rect x="28" y="9" width="4" height="4" rx="1" fill="#cfe0ff"/><circle cx="7" cy="19" r="3.6" fill="#141826"/><circle cx="31" cy="19" r="3.6" fill="#141826"/></g>`;
+  const lab=r.status==='In transit'?(late(r)?'Running late':r.km?`${Math.round(r.km*p)} of ${r.km} km`:'On the way'):r.status==='Loading'?'Loading':r.status==='Arrived'?'At site':'Delivered';
+  if(p===0)s+=`<text class="tk" x="${tx+24}" y="${ty+4}">${esc(lab)}</text>`;
+  else if(p===1)s+=`<text class="tk" x="${tx-24}" y="${ty+4}" text-anchor="end">${esc(lab)}</text>`;
+  else s+=`<text class="tk" x="${Math.min(w-60,Math.max(60,tx))}" y="${ty-30}" text-anchor="middle">${esc(lab)}</text>`;
+ }
+ svg.insertAdjacentHTML('beforeend',s);
+}
+const ro=new ResizeObserver(es=>es.forEach(e=>draw(e.target)));
+
+const sorted=()=>[...DB.recs].sort((a,b)=>(RANK[a.status]??9)-(RANK[b.status]??9)||(a.status==='Delivered'?String(b.del).localeCompare(String(a.del)):String(a.eta).localeCompare(String(b.eta))));
+const shown=()=>{const q=S.q.trim().toLowerCase();return sorted().filter(r=>(!S.f||r.status===S.f)&&(!q||[r.id,r.customer,r.vehicle,r.driver,r.material,r.dest,r.ref].join(' ').toLowerCase().includes(q)||(key(q)&&key(r.id).includes(key(q)))))};
+
+function kpis(){
+ const today=new Date().toDateString(),on=s=>when(s)?.toDateString()===today;
+ const lateN=DB.recs.filter(late).length;
+ const t=DB.recs.filter(r=>r.status!=='Cancelled'&&on(r.dep)).reduce((a,r)=>a+(net(r)||0),0);
+ const k=[[DB.recs.filter(r=>r.status==='In transit').length,'on the road'],[lateN,'running late',lateN>0],[DB.recs.filter(r=>r.status==='Loading').length,'loading now'],[DB.recs.filter(r=>r.status==='Delivered'&&on(r.del)).length,'delivered today'],[t.toLocaleString('en-IN',{maximumFractionDigits:1})+' t','dispatched today']];
+ $('kpis').innerHTML=k.map(([v,l,hot])=>`<div class="kpi${hot?' hot':''}"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+}
+function items(){
+ const list=shown();
+ $('items').innerHTML=list.length?list.map(r=>`<button type="button" class="item" data-sel="${esc(r.id)}" aria-current="${r.id===S.sel}"><span class="row"><span class="no">${esc(r.id)}</span>${pill(r)}</span><span class="sub">${esc(r.customer)}</span><span class="sub">${esc(r.material)} · ${esc(tons(net(r)))}</span><span class="sub">${esc(r.vehicle)} · ${esc(etaLine(r))}</span></button>`).join(''):'<p class="note">No loads match.</p>';
+ $('sample').hidden=!DB.recs.some(r=>r.sample);
+}
+function detail(){
+ let r=DB.recs.find(x=>x.id===S.sel);
+ if(!r){r=shown()[0]||sorted()[0];S.sel=r?.id||''}
+ if(!r){$('detail').innerHTML='<div class="empty"><h2>No dispatches yet</h2><p>Add the first load with New dispatch to start tracking it.</p></div>';return}
+ const nx=NEXT[r.status],ed=artState==='off'?' disabled':'';
+ $('detail').innerHTML=`<div class="dhead" data-rec="${esc(r.id)}"><div><p class="note">${esc(r.customer)}</p><h2>${esc(r.id)}</h2><p class="say${late(r)?' lt':''}">${esc(say(r))}</p></div>${pill(r)}</div>
+ <div class="acts" data-rec="${esc(r.id)}">${nx?`<button class="btn pri" type="button" data-act="next"${ed}>${nx[1]}</button>`:''}<button class="btn" type="button" data-act="edit"${ed}>Edit</button><a class="btn" href="#track" data-act="cust">Customer view</a><button class="btn" type="button" data-act="del"${ed}>Delete</button></div>
+ ${route(r)}
+ <div class="grid2" data-rec="${esc(r.id)}"><dl class="facts">${facts(r,true)}</dl>${qrCard(r)}</div>`;
+}
+function track(){
+ if(document.activeElement!==$('tq'))$('tq').value=S.tq;
+ const el=$('tres'),k=key(S.tq);
+ if(!k){const sm=DB.recs.filter(r=>r.sample).slice(0,3);el.innerHTML=sm.length?`<p class="note">Try a sample number: ${sm.map(r=>`<button class="link" type="button" data-tq="${esc(r.id)}">${esc(r.id)}</button>`).join(', ')}</p>`:'';return}
+ const r=DB.recs.find(x=>key(x.id)===k||key(x.id)==='BL'+k);
+ if(!r){el.innerHTML=`<div class="empty"><h2>No dispatch found</h2><p>We couldn’t find ${esc(S.tq)}. Check the number on your delivery note, or contact Bulkload.</p></div>`;return}
+ el.innerHTML=`<div class="tcard" data-rec="${esc(r.id)}"><div><p class="note">${esc(r.id)} · ${esc(r.customer)}</p><p class="say${late(r)?' lt':''}" style="font-size:clamp(26px,4vw,38px)">${esc(say(r))}</p></div>${r.status==='Cancelled'?'':steps(r)}${route(r)}<div class="grid2"><dl class="facts">${facts(r,false)}</dl>${qrCard(r)}</div></div>`;
+}
+function mode(){$('mode').textContent=saving?'Saving…':artState==='wait'?'Connecting…':artState==='on'?(LOCAL?'Local test: saves in this browser only':'Edits save for everyone'):'View only'}
+function render(){
+ const b=S.view==='board';
+ $('v-board').hidden=!b;$('v-track').hidden=b;
+ $('tab-board').setAttribute('aria-current',b?'page':'false');$('tab-track').setAttribute('aria-current',b?'false':'page');
+ if($('q').value!==S.q)$('q').value=S.q;if($('f').value!==S.f)$('f').value=S.f;
+ $('new').disabled=artState==='off';
+ kpis();items();detail();track();mode();
+ ro.disconnect();document.querySelectorAll('.route svg').forEach(s=>ro.observe(s));
+ try{sessionStorage.setItem('bl-ui',JSON.stringify(S))}catch(e){}
+}
+
+function toast(m,undo){
+ const el=$('toast');$('tmsg').textContent=m;$('tundo').hidden=!undo;el.hidden=false;clearTimeout(tt);
+ tt=setTimeout(()=>{el.hidden=true;if(undo)try{sessionStorage.removeItem('bl-undo')}catch(e){}},undo?10000:4500);
+}
+const doc=json=>
+`<!DOCTYPE html>
+<html lang="en">
+<head>
+${HEAD}
+<style id="css">${$('css').textContent}<\/style>
+<\/head>
+<body>
+<template id="shell">${$('shell').innerHTML}<\/template>
+<div id="root"><\/div>
+<script type="application/json" id="bl-data">${json}<\/script>
+<script id="app">${$('app').textContent}<\/script>
+<script src="${QRLIB}"><\/script>
+<\/body>
+<\/html>
+`;
+async function save(recs,msg,seq=DB.seq){
+ if(saving)return false;
+ saving=true;document.body.classList.add('busy');mode();
+ try{
+  const a=await artP;
+  if(!a){artState='off';render();toast('This view can’t save. Ask the page owner for edit access.');return false}
+  const prev={seq:DB.seq,recs:DB.recs};
+  try{sessionStorage.setItem('bl-undo',JSON.stringify({msg,prev,at:Date.now()}));sessionStorage.setItem('bl-ui',JSON.stringify(S))}catch(e){}
+  try{if(a.local)localStorage.setItem('bl-local-db',JSON.stringify({seq,recs}));else await a.publish(doc(JSON.stringify({seq,recs}).replace(/</g,'\\u003c')))}
+  catch(e){
+   try{sessionStorage.removeItem('bl-undo')}catch(x){}
+   const c=String(e?.code||e?.name||e?.message||e);
+   if(/not_writer|not_granted/.test(c)){artState='off';render();toast('You have view-only access, so this wasn’t saved.')}
+   else if(/conflict/.test(c))toast('Someone else saved first. Loading their version.');
+   else toast('Couldn’t save. Try again.');
+   return false;
+  }
+  DB={seq,recs};render();toast(msg,true);return true;
+ }finally{saving=false;document.body.classList.remove('busy');mode()}
+}
+
+function readForm(){const o={};FIELDS.forEach(f=>o[f]=$('e-'+f).value);return o}
+function netLine(){const v=readForm(),n=net({gross:num(v.gross),tare:num(v.tare)});$('e-net').textContent=n==null?'Net weight: enter gross and tare from the weighbridge slip.':`Net weight: ${tons(n)}`}
+function openForm(r,vals){
+ const v=vals||(r?{...r}:{status:'Loading',origin:DB.recs[0]?.origin||'',eta:local(new Date(Date.now()+7200000))});
+ FIELDS.forEach(f=>{$('e-'+f).value=v[f]??''});
+ $('dlg-t').textContent=r?`Edit ${r.id}`:'New dispatch';$('e-err').textContent='';
+ draft={edit:r?.id||''};netLine();
+ if(!$('dlg').open)$('dlg').showModal();
+}
+async function submit(e){
+ e.preventDefault();
+ const v=readForm(),err=m=>{$('e-err').textContent=m};
+ const miss=[['customer','customer'],['material','material'],['vehicle','vehicle number'],['driver','driver'],['origin','from'],['dest','to']].filter(([k])=>!v[k].trim()).map(x=>x[1]);
+ if(miss.length)return err(`Fill in ${miss.join(', ')}.`);
+ const g=num(v.gross),ta=num(v.tare);
+ if(g!=null&&ta!=null&&g<=ta)return err('Gross weight must be more than tare weight.');
+ if(v.dep&&v.eta&&when(v.eta)<=when(v.dep))return err('Expected arrival must be after departure.');
+ const old=DB.recs.find(x=>x.id===draft?.edit),now=local(new Date());
+ const rec={...(old||{}),customer:v.customer.trim(),ref:v.ref.trim(),material:v.material.trim(),status:v.status,gross:g,tare:ta,vehicle:v.vehicle.trim().toUpperCase(),driver:v.driver.trim(),phone:v.phone.trim(),km:num(v.km),origin:v.origin.trim(),dest:v.dest.trim(),dep:v.dep,eta:v.eta,notes:v.notes.trim()};
+ const i=FLOW.indexOf(rec.status);
+ if(i>=0){if(i<3)delete rec.del;if(i<2)delete rec.arr;if(i>=1&&!rec.dep)rec.dep=now;if(i>=2&&!rec.arr)rec.arr=now;if(i>=3&&!rec.del)rec.del=now}
+ let seq=DB.seq,recs;
+ if(old)recs=DB.recs.map(x=>x.id===old.id?rec:x);
+ else{seq++;rec.id=`BL-${ym()}-${pad4(seq)}`;rec.created=now;recs=[rec,...DB.recs]}
+ const keep=draft;draft=null;S.sel=rec.id;
+ if(await save(recs,old?`${rec.id} updated`:`${rec.id} created`,seq))$('dlg').close();else draft=keep;
+}
+
+function bind(){
+ document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-sel]');
+  if(s){S.sel=s.dataset.sel;render();if(innerWidth<861)$('detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
+  const q=e.target.closest('[data-tq]');if(q){S.tq=q.dataset.tq;render();return}
+  if(e.target.closest('#new')){openForm(null);return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,r=DB.recs.find(x=>x.id===a.closest('[data-rec]')?.dataset.rec);
+  if(act==='close'){draft=null;$('dlg').close();return}
+  if(act==='clear'){save(DB.recs.filter(x=>!x.sample),'Sample loads removed');return}
+  if(!r)return;
+  if(act==='edit')openForm(r);
+  else if(act==='cust')S.tq=r.id;
+  else if(act==='del'){S.sel='';save(DB.recs.filter(x=>x.id!==r.id),`${r.id} deleted`)}
+  else if(act==='copy'){try{navigator.clipboard.writeText(qrText(r)).then(()=>toast('Load details copied'),()=>toast('Copying isn’t allowed here'))}catch(x){toast('Copying isn’t allowed here')}}
+  else if(act==='next'){
+   const [to]=NEXT[r.status],now=local(new Date()),u={...r,status:to};
+   if(to==='In transit'&&!u.dep)u.dep=now;
+   if(to==='Arrived')u.arr=now;
+   if(to==='Delivered'){u.del=now;if(!u.arr)u.arr=now}
+   save(DB.recs.map(x=>x.id===r.id?u:x),`${r.id} marked ${to.toLowerCase()}`);
+  }
+ });
+ document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='q'){S.q=e.target.value;items()}
+  else if(id==='f'){S.f=e.target.value;render()}
+  else if(id==='e-gross'||id==='e-tare')netLine();
+ });
+ $('lookup').addEventListener('submit',e=>{e.preventDefault();S.tq=$('tq').value.trim();render()});
+ $('ef').addEventListener('submit',submit);
+ $('dlg').addEventListener('close',()=>{draft=null});
+ $('tundo').addEventListener('click',()=>{let u=null;try{u=JSON.parse(sessionStorage.getItem('bl-undo'))}catch(x){}$('toast').hidden=true;if(u)save(u.prev.recs,'Change undone',u.prev.seq)});
+ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='board'||h==='track'){S.view=h;render()}});
+ addEventListener('load',()=>{qrDone=true;render()});
+}
+
+function start(d){
+ try{Object.assign(S,JSON.parse(sessionStorage.getItem('bl-ui')||'{}'))}catch(e){}
+ if(d&&typeof d==='object')for(const k of Object.keys(S))if(typeof d[k]==='string')S[k]=d[k];
+ const h=location.hash.slice(1);if(h==='board'||h==='track')S.view=h;
+ render();
+ if(d?.draft?.vals&&artState!=='off')openForm(DB.recs.find(x=>x.id===d.draft.edit)||null,d.draft.vals);
+ try{const u=JSON.parse(sessionStorage.getItem('bl-undo')||'null');if(u&&Date.now()-u.at<20000)toast(u.msg,true);else sessionStorage.removeItem('bl-undo')}catch(e){}
+}
+
+$('root').replaceChildren($('shell').content.cloneNode(true));
+bind();render();
+artP.then(a=>{artState=a?'on':'off';render()});
+window.claude?.hot?.snapshot?.(()=>({...S,draft:draft&&$('dlg').open?{edit:draft.edit,vals:readForm()}:null}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</body>
+</html>
