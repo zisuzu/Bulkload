@@ -223,7 +223,7 @@ function seed(){
 
 let DB=null;
 try{DB=JSON.parse($('bl-data').textContent)}catch(e){}
-const LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const LOCAL=!window.claude?.use||location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 if(LOCAL){try{const l=JSON.parse(localStorage.getItem('bl-local-db')||'null');if(l&&Array.isArray(l.recs))DB=l}catch(e){}}
 if(!DB||!Array.isArray(DB.recs))DB=seed();
 
@@ -323,7 +323,7 @@ function track(){
  if(!r){el.innerHTML=`<div class="empty"><h2>No dispatch found</h2><p>We couldn’t find ${esc(S.tq)}. Check the number on your delivery note, or contact Bulkload.</p></div>`;return}
  el.innerHTML=`<div class="tcard" data-rec="${esc(r.id)}"><div><p class="note">${esc(r.id)} · ${esc(r.customer)}</p><p class="say${late(r)?' lt':''}" style="font-size:clamp(26px,4vw,38px)">${esc(say(r))}</p></div>${r.status==='Cancelled'?'':steps(r)}${route(r)}<div class="grid2"><dl class="facts">${facts(r,false)}</dl>${qrCard(r)}</div></div>`;
 }
-function mode(){$('mode').textContent=saving?'Saving…':artState==='wait'?'Connecting…':artState==='on'?(LOCAL?'Local test: saves in this browser only':'Edits save for everyone'):'View only'}
+function mode(){$('mode').textContent=saving?'Saving…':artState==='wait'?'Connecting…':artState==='on'?(LOCAL?'Saves in this browser only':'Edits save for everyone'):'View only'}
 function render(){
  const b=S.view==='board';
  $('v-board').hidden=!b;$('v-track').hidden=b;
